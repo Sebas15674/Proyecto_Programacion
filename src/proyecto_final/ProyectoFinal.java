@@ -16,6 +16,7 @@ import java.util.Scanner;
 public class ProyectoFinal {
 
     static final int MAX_ESTUDIANTES = 50; // Capacidad máxima del arreglo
+    static final int MAX_ASIGNATURAS = 20; // Límite de materias por estudiante
     static final double NOTA_APROBACION = 3.0; // Umbral mínimo para aprobar
 
     // =========================================================================
@@ -28,8 +29,11 @@ public class ProyectoFinal {
     static String[] programas = new String[MAX_ESTUDIANTES];
     static int[] numAsignaturas = new int[MAX_ESTUDIANTES];
 
-    // Arreglo preparado para las opciones 3 y 4 (Lina) y consumido en 5 y 7.
-    // Si un estudiante aún no tiene promedio calculado, permanece en 0.0.
+    // Matriz de notas por estudiante [fila = estudiante][columna = asignatura]
+    static double[][] calificaciones = new double[MAX_ESTUDIANTES][MAX_ASIGNATURAS];
+    static boolean[] notasRegistradas = new boolean[MAX_ESTUDIANTES];
+
+    // Arreglo alimentado por Lina (opción 4) y consumido por Sebas (5) y Jhona (7)
     static double[] promedios = new double[MAX_ESTUDIANTES];
 
     static int total = 0; // Cantidad actual de estudiantes registrados
@@ -45,10 +49,10 @@ public class ProyectoFinal {
             switch (opcion) {
                 case 1 -> registrarEstudiante();
                 case 2 -> consultarEstudiantes();
-                case 3 -> System.out.println("[Pendiente - Lina] Opción 3: Registrar calificaciones.");
-                case 4 -> System.out.println("[Pendiente - Lina] Opción 4: Calcular promedio académico.");
-                case 5 -> mostrarAprobadosYReprobados(); // [Sebas] Opción 5
-                case 6 -> buscarEstudiante();              // [Sebas] Opción 6
+                case 3 -> registrarCalificaciones();        // [Lina] Opción 3
+                case 4 -> calcularPromedioAcademico();      // [Lina] Opción 4
+                case 5 -> mostrarAprobadosYReprobados();    // [Sebas] Opción 5
+                case 6 -> buscarEstudiante();                 // [Sebas] Opción 6
                 case 7 -> System.out.println("[Pendiente - Jhona] Opción 7: Mostrar estadísticas del grupo.");
                 case 8 -> System.out.println("Hasta pronto.");
                 default -> System.out.println("Opción inválida. Intente de nuevo.");
@@ -83,8 +87,15 @@ public class ProyectoFinal {
         edades[total] = leerEntero("Edad: ");
         System.out.print("Programa académico: ");
         programas[total] = sc.nextLine().trim();
-        numAsignaturas[total] = leerEntero("Número de asignaturas: ");
-        promedios[total] = 0.0; // Se actualizará cuando registren/calculen notas
+
+        int asignaturas = leerEntero("Número de asignaturas (1 a " + MAX_ASIGNATURAS + "): ");
+        while (asignaturas < 1 || asignaturas > MAX_ASIGNATURAS) {
+            System.out.println("Cantidad inválida. Debe estar entre 1 y " + MAX_ASIGNATURAS + ".");
+            asignaturas = leerEntero("Número de asignaturas: ");
+        }
+        numAsignaturas[total] = asignaturas;
+        notasRegistradas[total] = false;
+        promedios[total] = 0.0;
         total++;
         System.out.println("Estudiante registrado.");
     }
@@ -104,20 +115,120 @@ public class ProyectoFinal {
             System.out.printf("Promedio: %.2f%n", promedios[i]);
         }
     }
-    
-    
-    
 
     // =========================================================================
-    // TODO [LINA]: OPCIONES 3 Y 4
-    // - Opción 3: Registrar calificaciones por estudiante/asignatura.
-    // - Opción 4: Calcular y guardar el promedio en promedios[i].
+    // OPCIÓN 3 - REGISTRAR CALIFICACIONES (LINA)
     // =========================================================================
+    /**
+     * Busca al estudiante por código y solicita las notas de cada una de sus
+     * asignaturas (en escala de 0.0 a 5.0), guardándolas en la matriz.
+     */
+    static void registrarCalificaciones() {
+        if (total == 0) {
+            System.out.println("No hay estudiantes registrados para ingresar notas.");
+            return;
+        }
 
-    
-    
-    
-    
+        System.out.print("Ingrese el código del estudiante: ");
+        String codigoBuscado = sc.nextLine().trim();
+        int indice = buscarIndicePorCodigo(codigoBuscado);
+
+        if (indice == -1) {
+            System.out.println("No se encontró ningún estudiante con el código \"" + codigoBuscado + "\".");
+            return;
+        }
+
+        System.out.println("\nRegistrando " + numAsignaturas[indice] + " calificación(es) para: " + nombres[indice]);
+        for (int j = 0; j < numAsignaturas[indice]; j++) {
+            double nota = leerNota("Ingrese la nota de la asignatura #" + (j + 1) + " (0.0 a 5.0): ");
+            calificaciones[indice][j] = nota;
+        }
+
+        notasRegistradas[indice] = true;
+        System.out.println("Calificaciones registradas correctamente para " + nombres[indice] + ".");
+    }
+
+    // =========================================================================
+    // OPCIÓN 4 - CALCULAR PROMEDIO ACADÉMICO (LINA)
+    // =========================================================================
+    /**
+     * Calcula el promedio aritmético de las notas registradas de un estudiante
+     * (o de todos los que tengan notas) y lo almacena en el arreglo promedios[].
+     */
+    static void calcularPromedioAcademico() {
+        if (total == 0) {
+            System.out.println("No hay estudiantes registrados.");
+            return;
+        }
+
+        System.out.println("\n=== CALCULAR PROMEDIO ACADÉMICO ===");
+        System.out.println("1. Calcular promedio de un estudiante por código");
+        System.out.println("2. Calcular promedio de todos los estudiantes con notas");
+        int opcionCalculo = leerEntero("Seleccione una opción: ");
+
+        if (opcionCalculo == 1) {
+            System.out.print("Ingrese el código del estudiante: ");
+            String codigoBuscado = sc.nextLine().trim();
+            int indice = buscarIndicePorCodigo(codigoBuscado);
+
+            if (indice == -1) {
+                System.out.println("No se encontró ningún estudiante con ese código.");
+                return;
+            }
+            if (!notasRegistradas[indice]) {
+                System.out.println("El estudiante " + nombres[indice] + " aún no tiene calificaciones registradas (use la opción 3 primero).");
+                return;
+            }
+
+            promedios[indice] = obtenerPromedioDeFila(indice);
+            System.out.printf("El promedio académico de %s [%s] es: %.2f%n",
+                    nombres[indice], codigos[indice], promedios[indice]);
+
+        } else if (opcionCalculo == 2) {
+            int calculados = 0;
+            for (int i = 0; i < total; i++) {
+                if (notasRegistradas[i]) {
+                    promedios[i] = obtenerPromedioDeFila(i);
+                    System.out.printf("- [%s] %s -> Promedio actualizado: %.2f%n",
+                            codigos[i], nombres[i], promedios[i]);
+                    calculados++;
+                }
+            }
+            if (calculados == 0) {
+                System.out.println("Ningún estudiante tiene calificaciones registradas todavía.");
+            } else {
+                System.out.println("Total de promedios calculados: " + calculados);
+            }
+        } else {
+            System.out.println("Opción inválida.");
+        }
+    }
+
+    /**
+     * Suma las notas de la fila 'indice' desde 0 hasta numAsignaturas[indice]
+     * y divide entre la cantidad de asignaturas.
+     */
+    static double obtenerPromedioDeFila(int indice) {
+        double suma = 0.0;
+        for (int j = 0; j < numAsignaturas[indice]; j++) {
+            suma += calificaciones[indice][j];
+        }
+        return suma / numAsignaturas[indice];
+    }
+
+    /**
+     * Busca la posición de un estudiante por su código. Retorna el índice (0..total-1)
+     * o -1 si no existe.
+     */
+    static int buscarIndicePorCodigo(String codigoBuscado) {
+        for (int i = 0; i < total; i++) {
+            if (codigos[i] != null && codigos[i].equalsIgnoreCase(codigoBuscado)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     // =========================================================================
     // OPCIÓN 5 - MOSTRAR ESTUDIANTES APROBADOS Y REPROBADOS (SEBAS)
     // =========================================================================
@@ -182,18 +293,11 @@ public class ProyectoFinal {
         if (criterio == 1) {
             System.out.print("Ingrese el código del estudiante: ");
             String codigoBuscado = sc.nextLine().trim();
-            boolean encontrado = false;
+            int indice = buscarIndicePorCodigo(codigoBuscado);
 
-            // Búsqueda lineal desde 0 hasta 'total' (no hasta MAX_ESTUDIANTES)
-            for (int i = 0; i < total; i++) {
-                if (codigos[i] != null && codigos[i].equalsIgnoreCase(codigoBuscado)) {
-                    imprimirDetalleEstudiante(i);
-                    encontrado = true;
-                    break; // El código identifica a un estudiante; detenemos el ciclo
-                }
-            }
-
-            if (!encontrado) {
+            if (indice != -1) {
+                imprimirDetalleEstudiante(indice);
+            } else {
                 System.out.println("No se encontró ningún estudiante con el código \"" + codigoBuscado + "\".");
             }
 
@@ -234,20 +338,12 @@ public class ProyectoFinal {
         System.out.printf("Promedio actual: %.2f%n", promedios[indice]);
     }
 
-    
-    
-    
     // =========================================================================
     // TODO [JHONA]: OPCIÓN 7
     // - Mostrar estadísticas del grupo (promedio general del grupo, estudiante
     //   con mayor/menor promedio y total de estudiantes registrados).
     // =========================================================================
 
-    
-    
-    
-    
-    
     // =========================================================================
     // UTILIDADES DE ENTRADA
     // =========================================================================
@@ -258,6 +354,21 @@ public class ProyectoFinal {
                 return Integer.parseInt(sc.nextLine().trim());
             } catch (NumberFormatException e) {
                 System.out.println("Ingrese un número entero válido.");
+            }
+        }
+    }
+
+    static double leerNota(String mensaje) {
+        while (true) {
+            System.out.print(mensaje);
+            try {
+                double valor = Double.parseDouble(sc.nextLine().trim().replace(",", "."));
+                if (valor >= 0.0 && valor <= 5.0) {
+                    return valor;
+                }
+                System.out.println("La nota debe estar entre 0.0 y 5.0.");
+            } catch (NumberFormatException e) {
+                System.out.println("Ingrese una nota numérica válida (ej: 4.2).");
             }
         }
     }
