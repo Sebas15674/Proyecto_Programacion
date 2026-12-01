@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
  */
-package entrega2;
+package proyecto_final;
 
 /**
  *
@@ -11,7 +11,7 @@ package entrega2;
 
 import java.util.Scanner;
 
-public class Entrega2 {
+public class ProyectoFinal {
 
     static final int MAX_ESTUDIANTES = 50; //número maimo de etudiantes
 
