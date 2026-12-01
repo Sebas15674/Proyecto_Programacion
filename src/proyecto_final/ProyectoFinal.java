@@ -53,7 +53,7 @@ public class ProyectoFinal {
                 case 4 -> calcularPromedioAcademico();      // [Lina] Opción 4
                 case 5 -> mostrarAprobadosYReprobados();    // [Sebas] Opción 5
                 case 6 -> buscarEstudiante();                 // [Sebas] Opción 6
-                case 7 -> System.out.println("[Pendiente - Jhona] Opción 7: Mostrar estadísticas del grupo.");
+                case 7 -> mostrarEstadisticasGrupo();       // [Jhona] Opción 7
                 case 8 -> System.out.println("Hasta pronto.");
                 default -> System.out.println("Opción inválida. Intente de nuevo.");
             }
@@ -339,11 +339,32 @@ public class ProyectoFinal {
     }
 
     // =========================================================================
-    // TODO [JHONA]: OPCIÓN 7
+    // OPCIÓN 7 (JHONA)
     // - Mostrar estadísticas del grupo (promedio general del grupo, estudiante
     //   con mayor/menor promedio y total de estudiantes registrados).
     // =========================================================================
 
+    static void mostrarEstadisticasGrupo() {
+        double suma = 0;
+        int conNotas = 0, mayor = -1, menor = -1;
+
+        for (int i = 0; i < total; i++) {
+            if (!notasRegistradas[i]) continue; // salta a los que no tienen notas
+            promedios[i] = obtenerPromedioDeFila(i);
+            suma += promedios[i];
+            conNotas++;
+            if (mayor == -1 || promedios[i] > promedios[mayor]) mayor = i;
+            if (menor == -1 || promedios[i] < promedios[menor]) menor = i;
+        }
+
+        System.out.println("\n=== ESTADÍSTICAS DEL GRUPO ===");
+        System.out.println("Total de estudiantes: " + total + " (con notas: " + conNotas + ")");
+        if (conNotas == 0) return;
+
+        System.out.printf("Promedio general: %.2f%n", suma / conNotas);
+        System.out.printf("Mayor promedio: %.2f -> %s%n", promedios[mayor], nombres[mayor]);
+        System.out.printf("Menor promedio: %.2f -> %s%n", promedios[menor], nombres[menor]);
+    }
     // =========================================================================
     // UTILIDADES DE ENTRADA
     // =========================================================================
